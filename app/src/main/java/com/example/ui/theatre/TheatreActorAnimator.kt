@@ -53,9 +53,8 @@ fun TheatreActorFlightOverlay(
     playbackSpeed: Float,
     modifier: Modifier = Modifier
 ) {
-    if (actorFlow == null) return
-
     val motion = LocalExpressiveMotion.current
+    if (actorFlow == null || motion.reducedMotion) return
     val syntaxColors = LocalSyntaxColors.current
 
     val gatherProgress = remember { Animatable(0f) }

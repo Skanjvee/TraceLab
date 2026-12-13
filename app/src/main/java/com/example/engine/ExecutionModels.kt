@@ -291,7 +291,8 @@ enum class ConsoleEntryType {
 data class ConsoleEntry(
     val id: Int,
     val text: String,
-    val type: ConsoleEntryType
+    val type: ConsoleEntryType,
+    val appendNewline: Boolean = true
 )
 
 enum class StepKind {

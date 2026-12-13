@@ -15,11 +15,46 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.MyApplication">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Allow opening .cpp, .java, and .py files from Android Files / Downloads / Drive -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="text/x-c++src" />
+                <data android:mimeType="text/x-c++hdr" />
+                <data android:mimeType="text/x-csrc" />
+                <data android:mimeType="text/x-chdr" />
+                <data android:mimeType="text/x-java-source" />
+                <data android:mimeType="text/x-java" />
+                <data android:mimeType="text/x-python" />
+                <data android:mimeType="application/x-python-code" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.cpp" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.cc" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.cxx" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.java" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.py" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.cpp" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.cc" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.cxx" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.java" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.py" />
             </intent-filter>
         </activity>
     </application>

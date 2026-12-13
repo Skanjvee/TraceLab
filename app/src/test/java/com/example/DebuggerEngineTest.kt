@@ -145,6 +145,51 @@ class DebuggerEngineTest {
     }
 
     @Test
+    fun cppCinNumericArrayParsingAndRawTerminalStream() {
+        val code = """
+            #include <iostream>
+            using namespace std;
+
+            int main() {
+                int numbers[3];
+                int sum = 0;
+                for (int i = 0; i < 3; i++) {
+                    cout << "Enter: ";
+                    cin >> numbers[i];
+                    sum += numbers[i];
+                }
+                double rate = 0.0;
+                cin >> rate;
+                cout << "sum=" << sum << " total=" << (sum + rate) << endl;
+                return 0;
+            }
+        """.trimIndent()
+
+        val result = interpreter.executeTrace(
+            code,
+            CodeLanguage.CPP,
+            listOf("6", "4", "5", "2.5")
+        )
+        assertTrue("Expected clean C++ execution, error=${result.errorMessage}", result.completed)
+
+        val entries = result.snapshots.last().consoleEntries
+        val stdoutTexts = entries.filter { it.type == ConsoleEntryType.STDOUT }.map { it.text }
+        assertTrue(
+            "Expected numeric sum=15 and total=17.5 (not string concatenation), got: $stdoutTexts",
+            stdoutTexts.any { it.contains("sum=15") && it.contains("total=17.5") }
+        )
+
+        // Verify cout without endl preserves inline cursor position (appendNewline == false)
+        val promptEntry = entries.first { it.type == ConsoleEntryType.STDOUT && it.text == "Enter: " }
+        assertFalse("Expected cout without endl to have appendNewline=false", promptEntry.appendNewline)
+
+        // Verify echoed stdin is purely raw text (no '› ' or '> ' prefix) followed by a newline
+        val stdinEntries = entries.filter { it.type == ConsoleEntryType.STDIN }
+        assertEquals(listOf("6", "4", "5", "2.5"), stdinEntries.map { it.text })
+        assertTrue("Expected all echoed stdin entries to end with newline", stdinEntries.all { it.appendNewline })
+    }
+
+    @Test
     fun cppPointersReferencesDynamicHeapAndEvents() {
         val sample = SampleLibrary.allSamples.first { it.id == "cpp_pointers_refs" }
         val diags = RealtimeAnalyzer.analyze(sample.code, CodeLanguage.CPP)

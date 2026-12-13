@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_tracelab_logo_1797177417140"
+        android:drawable="@drawable/ic_launcher_glyph_transparent"
         android:gravity="center" />
 </layer-list>

@@ -55,28 +55,11 @@ import com.example.ui.theme.LocalSyntaxColors
 fun InstanceAndArrayList(
     memoryModel: ExecutionMemoryModel,
     heapObjects: List<HeapObjectSnapshot>,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry,
     modifier: Modifier = Modifier
 ) {
-    if (heapObjects.isEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(vertical = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = when (memoryModel) {
-                    ExecutionMemoryModel.CPP_MEMORY_MODEL -> "No heap allocations, structs, or arrays yet"
-                    ExecutionMemoryModel.PYTHON_BINDING_MODEL -> "Python objects appear here when bound"
-                    ExecutionMemoryModel.JAVA_REFERENCE_MODEL -> "No heap instances or arrays allocated yet"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
-            )
-        }
-        return
-    }
+    if (heapObjects.isEmpty()) return
 
     val primitives = heapObjects.filterIsInstance<HeapPrimitiveBoxSnapshot>()
     val structured = heapObjects.filterNot { it is HeapPrimitiveBoxSnapshot }
@@ -87,10 +70,10 @@ fun InstanceAndArrayList(
     ) {
         structured.forEach { obj ->
             when (obj) {
-                is HeapArraySnapshot -> PrecisionArrayCellBlock(obj = obj, registry = registry)
-                is HeapInstanceSnapshot -> PrecisionInstanceBlock(obj = obj, registry = registry)
-                is HeapDictSnapshot -> PrecisionDictBlock(obj = obj, registry = registry)
-                is HeapSetSnapshot -> PrecisionSetBlock(obj = obj, registry = registry)
+                is HeapArraySnapshot -> PrecisionArrayCellBlock(obj = obj, showMemoryAddresses = showMemoryAddresses, registry = registry)
+                is HeapInstanceSnapshot -> PrecisionInstanceBlock(obj = obj, showMemoryAddresses = showMemoryAddresses, registry = registry)
+                is HeapDictSnapshot -> PrecisionDictBlock(obj = obj, showMemoryAddresses = showMemoryAddresses, registry = registry)
+                is HeapSetSnapshot -> PrecisionSetBlock(obj = obj, showMemoryAddresses = showMemoryAddresses, registry = registry)
                 is HeapPrimitiveBoxSnapshot -> Unit
             }
         }
@@ -103,7 +86,7 @@ fun InstanceAndArrayList(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 primitives.forEach { prim ->
-                    PrecisionPrimitiveBox(obj = prim, registry = registry)
+                    PrecisionPrimitiveBox(obj = prim, showMemoryAddresses = showMemoryAddresses, registry = registry)
                 }
             }
         }
@@ -113,6 +96,7 @@ fun InstanceAndArrayList(
 @Composable
 private fun HeapHeaderRow(
     address: String,
+    showMemoryAddresses: Boolean,
     typeName: String,
     region: MemoryRegion,
     mutability: MutabilityKind,
@@ -145,15 +129,17 @@ private fun HeapHeaderRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = address,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontSize = 10.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
+            if (showMemoryAddresses) {
+                Text(
+                    text = address,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 10.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
 
         Row(
@@ -185,6 +171,7 @@ private fun HeapHeaderRow(
 @Composable
 private fun PrecisionArrayCellBlock(
     obj: HeapArraySnapshot,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry
 ) {
     val motion = LocalExpressiveMotion.current
@@ -210,6 +197,7 @@ private fun PrecisionArrayCellBlock(
     ) {
         HeapHeaderRow(
             address = obj.address,
+            showMemoryAddresses = showMemoryAddresses,
             typeName = "${obj.typeName}[${obj.matrixRows?.size ?: obj.elements.size}]",
             region = obj.region,
             mutability = obj.mutability,
@@ -322,6 +310,7 @@ private fun ArrayCellBox(
 @Composable
 private fun PrecisionInstanceBlock(
     obj: HeapInstanceSnapshot,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry
 ) {
     val motion = LocalExpressiveMotion.current
@@ -348,6 +337,7 @@ private fun PrecisionInstanceBlock(
     ) {
         HeapHeaderRow(
             address = obj.address,
+            showMemoryAddresses = showMemoryAddresses,
             typeName = headerTitle,
             region = obj.region,
             mutability = obj.mutability,
@@ -407,6 +397,7 @@ private fun PrecisionInstanceBlock(
 @Composable
 private fun PrecisionDictBlock(
     obj: HeapDictSnapshot,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry
 ) {
     val shape = RoundedCornerShape(6.dp)
@@ -424,6 +415,7 @@ private fun PrecisionDictBlock(
     ) {
         HeapHeaderRow(
             address = obj.address,
+            showMemoryAddresses = showMemoryAddresses,
             typeName = "dict(${obj.entries.size})",
             region = obj.region,
             mutability = obj.mutability,
@@ -463,6 +455,7 @@ private fun PrecisionDictBlock(
 @Composable
 private fun PrecisionSetBlock(
     obj: HeapSetSnapshot,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry
 ) {
     val shape = RoundedCornerShape(6.dp)
@@ -480,6 +473,7 @@ private fun PrecisionSetBlock(
     ) {
         HeapHeaderRow(
             address = obj.address,
+            showMemoryAddresses = showMemoryAddresses,
             typeName = "set(${obj.elements.size})",
             region = obj.region,
             mutability = obj.mutability,
@@ -514,6 +508,7 @@ private fun PrecisionSetBlock(
 @Composable
 private fun PrecisionPrimitiveBox(
     obj: HeapPrimitiveBoxSnapshot,
+    showMemoryAddresses: Boolean,
     registry: TheatreNodeRegistry
 ) {
     val shape = RoundedCornerShape(6.dp)
@@ -548,6 +543,16 @@ private fun PrecisionPrimitiveBox(
             ),
             color = if (obj.isHighlighted) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
         )
+        if (showMemoryAddresses) {
+            Text(
+                text = obj.address,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontSize = 9.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+            )
+        }
         if (obj.refCount > 1) {
             Text(
                 text = "×${obj.refCount}",

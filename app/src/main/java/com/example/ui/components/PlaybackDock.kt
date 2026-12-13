@@ -62,6 +62,7 @@ fun PlaybackDock(
     totalSteps: Int,
     activeLine: Int?,
     microStepExplanation: String?,
+    showStepNarration: Boolean,
     playbackSpeed: Float,
     isCompactWidth: Boolean,
     onSkipToStart: () -> Unit,
@@ -73,15 +74,16 @@ fun PlaybackDock(
     modifier: Modifier = Modifier
 ) {
     val explanationText = when {
+        !showStepNarration -> ""
         !microStepExplanation.isNullOrBlank() && activeLine != null -> "L$activeLine: $microStepExplanation"
         !microStepExplanation.isNullOrBlank() -> microStepExplanation
-        else -> "Ready — press Play or Next Step to trace"
+        else -> ""
     }
 
     val stepCounterText = if (totalSteps > 0 && currentStepIndex >= 0) {
-        "Step ${currentStepIndex + 1} / $totalSteps"
+        "${currentStepIndex + 1} / $totalSteps"
     } else {
-        "Step 0 / 0"
+        ""
     }
 
     Surface(
@@ -103,31 +105,35 @@ fun PlaybackDock(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = explanationText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 11.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stepCounterText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                    if (explanationText.isNotEmpty() || stepCounterText.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = explanationText,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 11.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (stepCounterText.isNotEmpty()) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stepCounterText,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
 
                     Box(

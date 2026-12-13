@@ -72,8 +72,8 @@ fun CallTreeView(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Step or play to build the live Call Tree",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "No calls yet",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

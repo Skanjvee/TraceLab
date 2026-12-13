@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -35,32 +36,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engine.CodeLanguage
+import com.example.engine.ConsoleEntry
 import com.example.engine.ExecutionSnapshot
 import com.example.ui.TheaterViewMode
 import com.example.ui.theatre.CallTreeView
 import com.example.ui.theatre.JeliotTheaterCanvas
+import com.example.ui.theatre.TerminalOutputView
 import com.example.ui.theme.LocalExpressiveMotion
 
 /**
  * Right Pane (~62% width on tablet): The Jeliot 3 "Theater" Host.
- * Compact single-row header with model label on left + segmented Theater / Call Tree switch on right.
- * Zero giant status banners or bloated hero chrome — maximizes canvas viewport.
+ * Compact single-row header with Theater / Call Tree / Terminal segmented switch.
  */
 @Composable
 fun ExecutionTheatrePanel(
     snapshot: ExecutionSnapshot?,
     language: CodeLanguage,
     viewMode: TheaterViewMode,
+    consoleEntries: List<ConsoleEntry>,
+    isAwaitingInput: Boolean,
+    runtimeError: String?,
+    isTerminalRunning: Boolean,
+    hasRun: Boolean,
+    traceCompleted: Boolean,
+    showMemoryAddresses: Boolean,
     playbackSpeed: Float,
     onSelectViewMode: (TheaterViewMode) -> Unit,
     onPlayClick: () -> Unit,
     onStepForwardClick: () -> Unit,
+    onRunTerminal: () -> Unit,
+    onSubmitTerminalInput: (String) -> Unit,
+    onClearTerminal: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val motion = LocalExpressiveMotion.current
@@ -71,7 +84,7 @@ fun ExecutionTheatrePanel(
         color = MaterialTheme.colorScheme.surfaceContainerLowest
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Compact Theater Header (38-42dp): Execution Model Label + Theater / Call Tree Switch
+            // Compact Theater Header (38-42dp): Execution Model Label + Theater / Call Tree / Terminal Switch
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -80,24 +93,18 @@ fun ExecutionTheatrePanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Text(
+                    text = when (viewMode) {
+                        TheaterViewMode.THEATER -> "Theater"
+                        TheaterViewMode.CALL_TREE -> "Call Tree"
+                        TheaterViewMode.TERMINAL -> "Terminal"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = if (viewMode == TheaterViewMode.THEATER) "Execution Theater" else "Call Tree",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "• ${snapshot?.memoryModel?.title ?: "${language.displayName} Runtime"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                )
 
                 TheaterModeSegmentedSwitch(
                     viewMode = viewMode,
@@ -113,29 +120,44 @@ fun ExecutionTheatrePanel(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                if (snapshot == null) {
-                    CleanIdleStage(
-                        language = language,
-                        onPlayClick = onPlayClick,
-                        onStepForwardClick = onStepForwardClick
-                    )
-                } else {
-                    AnimatedContent(
-                        targetState = viewMode,
-                        transitionSpec = {
-                            fadeIn(motion.effectsSpec()) togetherWith fadeOut(motion.effectsSpec())
-                        },
-                        label = "theaterOrCallTree"
-                    ) { mode ->
-                        when (mode) {
-                            TheaterViewMode.THEATER -> JeliotTheaterCanvas(
-                                snapshot = snapshot,
-                                playbackSpeed = playbackSpeed
-                            )
-                            TheaterViewMode.CALL_TREE -> CallTreeView(
-                                nodes = snapshot.callTree
-                            )
+                AnimatedContent(
+                    targetState = viewMode,
+                    transitionSpec = {
+                        fadeIn(motion.effectsSpec()) togetherWith fadeOut(motion.effectsSpec())
+                    },
+                    label = "theaterViewModeContent"
+                ) { mode ->
+                    when (mode) {
+                        TheaterViewMode.THEATER -> {
+                            if (snapshot == null) {
+                                CleanIdleStage(
+                                    language = language,
+                                    onPlayClick = onPlayClick,
+                                    onStepForwardClick = onStepForwardClick
+                                )
+                            } else {
+                                JeliotTheaterCanvas(
+                                    snapshot = snapshot,
+                                    playbackSpeed = playbackSpeed,
+                                    showMemoryAddresses = showMemoryAddresses
+                                )
+                            }
                         }
+                        TheaterViewMode.CALL_TREE -> CallTreeView(
+                            nodes = snapshot?.callTree.orEmpty()
+                        )
+                        TheaterViewMode.TERMINAL -> TerminalOutputView(
+                            language = language,
+                            entries = consoleEntries,
+                            isAwaitingInput = isAwaitingInput,
+                            errorMessage = runtimeError,
+                            isRunning = isTerminalRunning,
+                            hasRun = hasRun,
+                            completed = traceCompleted,
+                            onRun = onRunTerminal,
+                            onSubmitInput = onSubmitTerminalInput,
+                            onClear = onClearTerminal
+                        )
                     }
                 }
             }
@@ -148,7 +170,6 @@ private fun TheaterModeSegmentedSwitch(
     viewMode: TheaterViewMode,
     onSelectViewMode: (TheaterViewMode) -> Unit
 ) {
-    val motion = LocalExpressiveMotion.current
     Surface(
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -157,67 +178,69 @@ private fun TheaterModeSegmentedSwitch(
             modifier = Modifier.padding(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val theaterSelected = viewMode == TheaterViewMode.THEATER
-            val theaterBg by animateColorAsState(
-                targetValue = if (theaterSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                animationSpec = motion.effectsSpec(),
-                label = "theaterSegBg"
-            )
-            Surface(
+            TheaterModePill(
+                label = "Theater",
+                icon = Icons.Rounded.GridView,
+                selected = viewMode == TheaterViewMode.THEATER,
                 onClick = { onSelectViewMode(TheaterViewMode.THEATER) },
-                shape = RoundedCornerShape(50),
-                color = theaterBg,
                 modifier = Modifier.testTag("theater_view_tab")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.GridView,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp),
-                        tint = if (theaterSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Theater",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (theaterSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            val treeSelected = viewMode == TheaterViewMode.CALL_TREE
-            val treeBg by animateColorAsState(
-                targetValue = if (treeSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                animationSpec = motion.effectsSpec(),
-                label = "treeSegBg"
             )
-            Surface(
+            TheaterModePill(
+                label = "Call Tree",
+                icon = Icons.Rounded.AccountTree,
+                selected = viewMode == TheaterViewMode.CALL_TREE,
                 onClick = { onSelectViewMode(TheaterViewMode.CALL_TREE) },
-                shape = RoundedCornerShape(50),
-                color = treeBg,
                 modifier = Modifier.testTag("call_tree_view_tab")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountTree,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp),
-                        tint = if (treeSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Call Tree",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (treeSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            )
+            TheaterModePill(
+                label = "Terminal",
+                icon = Icons.Rounded.Terminal,
+                selected = viewMode == TheaterViewMode.TERMINAL,
+                onClick = { onSelectViewMode(TheaterViewMode.TERMINAL) },
+                modifier = Modifier.testTag("terminal_view_tab")
+            )
+        }
+    }
+}
+
+@Composable
+private fun TheaterModePill(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val motion = LocalExpressiveMotion.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = motion.effectsSpec(),
+        label = "modeSegBg_$label"
+    )
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = bg,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = fg
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = fg
+            )
         }
     }
 }
@@ -271,17 +294,11 @@ private fun CleanIdleStage(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Ready to trace ${language.displayName}",
+                    text = "${language.displayName} Ready",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Compile & animate step-by-step across the 4-quadrant Jeliot stage.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = onPlayClick,

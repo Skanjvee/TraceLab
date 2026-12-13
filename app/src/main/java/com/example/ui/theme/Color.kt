@@ -1,35 +1,82 @@
 package com.example.ui.theme
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// M3 Expressive Precision Engineering Palette — Crisp Neutral Tonal Contrast
-// Primary: Precision Cobalt / Royal Indigo
-val PrecisionPrimaryLight = Color(0xFF1D4ED8)
-val PrecisionOnPrimaryLight = Color(0xFFFFFFFF)
-val PrecisionPrimaryContainerLight = Color(0xFFDBEAFE)
-val PrecisionOnPrimaryContainerLight = Color(0xFF102A6B)
+// ==================== STATIC LIGHT GREY–WHITE PALETTE (Dynamic Color OFF, Light Mode) ====================
+val LightGreyPrimary = Color(0xFF2B5B84)
+val LightGreyOnPrimary = Color(0xFFFFFFFF)
+val LightGreyPrimaryContainer = Color(0xFFD6E4F0)
+val LightGreyOnPrimaryContainer = Color(0xFF0E2A42)
 
-val PrecisionPrimaryDark = Color(0xFF93C5FD)
-val PrecisionOnPrimaryDark = Color(0xFF0A2457)
-val PrecisionPrimaryContainerDark = Color(0xFF1E3A6D)
-val PrecisionOnPrimaryContainerDark = Color(0xFFDBEAFE)
+val LightGreySecondary = Color(0xFF4F5660)
+val LightGreyOnSecondary = Color(0xFFFFFFFF)
+val LightGreySecondaryContainer = Color(0xFFE0E3E7)
+val LightGreyOnSecondaryContainer = Color(0xFF1E2228)
 
-// Secondary: Crisp Teal (Heap / References)
-val PrecisionSecondaryLight = Color(0xFF0F766E)
-val PrecisionOnSecondaryLight = Color(0xFFFFFFFF)
-val PrecisionSecondaryContainerLight = Color(0xFFCCFBF1)
-val PrecisionOnSecondaryContainerLight = Color(0xFF073B37)
+val LightGreyBackground = Color(0xFFF3F3F3)
+val LightGreySurface = Color(0xFFF5F5F5)
+val LightGreySurfaceContainerLowest = Color(0xFFFFFFFF)
+val LightGreySurfaceContainerLow = Color(0xFFEDEDED)
+val LightGreySurfaceContainer = Color(0xFFE6E6E6)
+val LightGreySurfaceContainerHigh = Color(0xFFDDDDDD)
+val LightGreySurfaceContainerHighest = Color(0xFFD4D4D4)
+val LightGreyOnSurface = Color(0xFF1F1F1F)
+val LightGreyOnSurfaceVariant = Color(0xFF555555)
+val LightGreyOutline = Color(0xFF8A8A8A)
+val LightGreyOutlineVariant = Color(0xFFCCCCCC)
 
-val PrecisionSecondaryDark = Color(0xFF5EEAD4)
-val PrecisionOnSecondaryDark = Color(0xFF033731)
-val PrecisionSecondaryContainerDark = Color(0xFF114B45)
-val PrecisionOnSecondaryContainerDark = Color(0xFFCCFBF1)
+// ==================== VS CODE DARK GREY PALETTE (Dynamic Color OFF, Dark Mode) ====================
+val VsCodeDarkPrimary = Color(0xFF6CB6FF)
+val VsCodeDarkOnPrimary = Color(0xFF0A243D)
+val VsCodeDarkPrimaryContainer = Color(0xFF264F78)
+val VsCodeDarkOnPrimaryContainer = Color(0xFFD6EBFF)
 
-// Tertiary: Muted Warm Ochre / Sand (High-contrast, glare-free Constants & Input Highlights)
+val VsCodeDarkSecondary = Color(0xFFB5BDC4)
+val VsCodeDarkOnSecondary = Color(0xFF23272B)
+val VsCodeDarkSecondaryContainer = Color(0xFF37373D)
+val VsCodeDarkOnSecondaryContainer = Color(0xFFE2E4E8)
+
+val VsCodeDarkBackground = Color(0xFF1E1E1E)
+val VsCodeDarkSurface = Color(0xFF1E1E1E)
+val VsCodeDarkSurfaceContainerLowest = Color(0xFF181818)
+val VsCodeDarkSurfaceContainerLow = Color(0xFF252526)
+val VsCodeDarkSurfaceContainer = Color(0xFF2D2D30)
+val VsCodeDarkSurfaceContainerHigh = Color(0xFF38383C)
+val VsCodeDarkSurfaceContainerHighest = Color(0xFF45454A)
+val VsCodeDarkOnSurface = Color(0xFFD4D4D4)
+val VsCodeDarkOnSurfaceVariant = Color(0xFF9D9D9D)
+val VsCodeDarkOutline = Color(0xFF6B6B6B)
+val VsCodeDarkOutlineVariant = Color(0xFF3E3E42)
+
+// ==================== AMOLED PITCH BLACK PALETTE (Dynamic Color OFF, AMOLED Theme) ====================
+val AmoledPrimary = Color(0xFF8AB4F8)
+val AmoledOnPrimary = Color(0xFF001B3D)
+val AmoledPrimaryContainer = Color(0xFF1A2A42)
+val AmoledOnPrimaryContainer = Color(0xFFD8E6FF)
+
+val AmoledSecondary = Color(0xFFB8B8B8)
+val AmoledOnSecondary = Color(0xFF121212)
+val AmoledSecondaryContainer = Color(0xFF202020)
+val AmoledOnSecondaryContainer = Color(0xFFECECEC)
+
+val AmoledBackground = Color(0xFF000000)
+val AmoledSurface = Color(0xFF000000)
+val AmoledSurfaceContainerLowest = Color(0xFF000000)
+val AmoledSurfaceContainerLow = Color(0xFF0A0A0A)
+val AmoledSurfaceContainer = Color(0xFF121212)
+val AmoledSurfaceContainerHigh = Color(0xFF1B1B1B)
+val AmoledSurfaceContainerHighest = Color(0xFF252525)
+val AmoledOnSurface = Color(0xFFF0F0F0)
+val AmoledOnSurfaceVariant = Color(0xFFA4A4A4)
+val AmoledOutline = Color(0xFF5A5A5A)
+val AmoledOutlineVariant = Color(0xFF282828)
+
+// ==================== SHARED SEMANTIC TERTIARY & ERROR ====================
 val PrecisionTertiaryLight = Color(0xFF9A5B13)
 val PrecisionOnTertiaryLight = Color(0xFFFFFFFF)
 val PrecisionTertiaryContainerLight = Color(0xFFF3EBDD)
@@ -40,42 +87,15 @@ val PrecisionOnTertiaryDark = Color(0xFF1F1404)
 val PrecisionTertiaryContainerDark = Color(0xFF332818)
 val PrecisionOnTertiaryContainerDark = Color(0xFFF5E6CC)
 
-// Error: Crisp Crimson
-val PrecisionErrorLight = Color(0xFFDC2626)
+val PrecisionErrorLight = Color(0xFFBA1A1A)
 val PrecisionOnErrorLight = Color(0xFFFFFFFF)
-val PrecisionErrorContainerLight = Color(0xFFFEE2E2)
-val PrecisionOnErrorContainerLight = Color(0xFF7F1D1D)
+val PrecisionErrorContainerLight = Color(0xFFFFDAD6)
+val PrecisionOnErrorContainerLight = Color(0xFF410002)
 
-val PrecisionErrorDark = Color(0xFFFCA5A5)
-val PrecisionOnErrorDark = Color(0xFF5F0A0A)
-val PrecisionErrorContainerDark = Color(0xFF7F1D1D)
-val PrecisionOnErrorContainerDark = Color(0xFFFEE2E2)
-
-// Light Neutral Surface Container Scale (Clean Paper / Lab Precision — Jeliot 3 heritage)
-val NeutralLightBackground = Color(0xFFF4F5F7)
-val NeutralLightSurface = Color(0xFFF8F9FA)
-val NeutralLightSurfaceContainerLowest = Color(0xFFFFFFFF)
-val NeutralLightSurfaceContainerLow = Color(0xFFF3F4F6)
-val NeutralLightSurfaceContainer = Color(0xFFECEEF2)
-val NeutralLightSurfaceContainerHigh = Color(0xFFE4E7EC)
-val NeutralLightSurfaceContainerHighest = Color(0xFFDADEE6)
-val NeutralLightOnSurface = Color(0xFF111318)
-val NeutralLightOnSurfaceVariant = Color(0xFF4B5563)
-val NeutralLightOutline = Color(0xFF9CA3AF)
-val NeutralLightOutlineVariant = Color(0xFFD1D5DB)
-
-// Dark Neutral Surface Container Scale (High-Contrast Graphite — NOT muddy navy-purple)
-val NeutralDarkBackground = Color(0xFF111214)
-val NeutralDarkSurface = Color(0xFF15171A)
-val NeutralDarkSurfaceContainerLowest = Color(0xFF0E1012)
-val NeutralDarkSurfaceContainerLow = Color(0xFF181A1E)
-val NeutralDarkSurfaceContainer = Color(0xFF1E2126)
-val NeutralDarkSurfaceContainerHigh = Color(0xFF262A30)
-val NeutralDarkSurfaceContainerHighest = Color(0xFF30353D)
-val NeutralDarkOnSurface = Color(0xFFF3F4F6)
-val NeutralDarkOnSurfaceVariant = Color(0xFF9CA3AF)
-val NeutralDarkOutline = Color(0xFF6B7280)
-val NeutralDarkOutlineVariant = Color(0xFF343942)
+val PrecisionErrorDark = Color(0xFFFFB4AB)
+val PrecisionOnErrorDark = Color(0xFF690005)
+val PrecisionErrorContainerDark = Color(0xFF93000A)
+val PrecisionOnErrorContainerDark = Color(0xFFFFDAD6)
 
 @Immutable
 data class SyntaxColors(
@@ -114,20 +134,20 @@ data class SyntaxColors(
 )
 
 val DarkSyntaxColors = SyntaxColors(
-    keyword = Color(0xFFC084FC),
-    typeName = Color(0xFF38BDF8),
-    stringLit = Color(0xFF4ADE80),
-    numberLit = Color(0xFFE5B567),
-    comment = Color(0xFF6B7280),
-    functionCall = Color(0xFF60A5FA),
-    operator = Color(0xFF94A3B8),
-    activeLineBg = Color(0xFF1D293D),
-    activeLineAccent = Color(0xFF60A5FA),
+    keyword = Color(0xFFC586C0),
+    typeName = Color(0xFF4EC9B0),
+    stringLit = Color(0xFFCE9178),
+    numberLit = Color(0xFFB5CEA8),
+    comment = Color(0xFF6A9955),
+    functionCall = Color(0xFFDCDCAA),
+    operator = Color(0xFFB4B4B4),
+    activeLineBg = Color(0xFF263345),
+    activeLineAccent = Color(0xFF6CB6FF),
     subExprBg = Color(0x4DD49A3A),
     subExprText = Color(0xFFF7E7CE),
     errorLineBg = Color(0x2EF87171),
     errorUnderline = Color(0xFFF87171),
-    breakpointDot = Color(0xFFEF4444),
+    breakpointDot = Color(0xFFE51400),
     pythonBadge = Color(0xFF38BDF8),
     cppBadge = Color(0xFFA78BFA),
     javaBadge = Color(0xFFFB923C),
@@ -135,9 +155,9 @@ val DarkSyntaxColors = SyntaxColors(
     stackAccent = Color(0xFF60A5FA),
     exprAccent = Color(0xFFD49A3A),
     constAccent = Color(0xFFF472B6),
-    consoleBg = Color(0xFF141619),
-    consoleStdout = Color(0xFFE5E7EB),
-    consoleStdin = Color(0xFF2DD4BF),
+    consoleBg = Color(0xFF181818),
+    consoleStdout = Color(0xFFDCDCDC),
+    consoleStdin = Color(0xFF4EC9B0),
     constActiveBg = Color(0xFF332818),
     constActiveBorder = Color(0xFFC28E3A),
     constActiveText = Color(0xFFF7E7CE),
@@ -149,15 +169,15 @@ val DarkSyntaxColors = SyntaxColors(
 )
 
 val LightSyntaxColors = SyntaxColors(
-    keyword = Color(0xFF7C3AED),
-    typeName = Color(0xFF0369A1),
-    stringLit = Color(0xFF15803D),
-    numberLit = Color(0xFF9A5B13),
-    comment = Color(0xFF6B7280),
-    functionCall = Color(0xFF1D4ED8),
-    operator = Color(0xFF334155),
-    activeLineBg = Color(0xFFE8F0FE),
-    activeLineAccent = Color(0xFF1D4ED8),
+    keyword = Color(0xFFAF00DB),
+    typeName = Color(0xFF267F99),
+    stringLit = Color(0xFFA31515),
+    numberLit = Color(0xFF098658),
+    comment = Color(0xFF008000),
+    functionCall = Color(0xFF795E26),
+    operator = Color(0xFF3B3B3B),
+    activeLineBg = Color(0xFFE3EEF9),
+    activeLineAccent = Color(0xFF2B5B84),
     subExprBg = Color(0x52D49A3A),
     subExprText = Color(0xFF3B2408),
     errorLineBg = Color(0x22DC2626),
@@ -167,11 +187,11 @@ val LightSyntaxColors = SyntaxColors(
     cppBadge = Color(0xFF7C3AED),
     javaBadge = Color(0xFFEA580C),
     heapAccent = Color(0xFF0F766E),
-    stackAccent = Color(0xFF1D4ED8),
+    stackAccent = Color(0xFF2B5B84),
     exprAccent = Color(0xFF9A5B13),
     constAccent = Color(0xFFBE185D),
-    consoleBg = Color(0xFFF3F4F6),
-    consoleStdout = Color(0xFF111827),
+    consoleBg = Color(0xFFF3F3F3),
+    consoleStdout = Color(0xFF1F1F1F),
     consoleStdin = Color(0xFF0F766E),
     constActiveBg = Color(0xFFF2E8D5),
     constActiveBorder = Color(0xFFB07A2A),
@@ -189,22 +209,26 @@ data class ExpressiveMotionScheme(
     val spatialStiffness: Float = 360f,
     val fastSpatialDamping: Float = 0.80f,
     val fastSpatialStiffness: Float = 520f,
-    val effectsStiffness: Float = 580f
+    val effectsStiffness: Float = 580f,
+    val reducedMotion: Boolean = false
 ) {
-    fun <T> spatialSpec(): FiniteAnimationSpec<T> = spring(
-        dampingRatio = spatialDamping,
-        stiffness = spatialStiffness
-    )
+    fun <T> spatialSpec(): FiniteAnimationSpec<T> = if (reducedMotion) {
+        snap()
+    } else {
+        spring(dampingRatio = spatialDamping, stiffness = spatialStiffness)
+    }
 
-    fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = spring(
-        dampingRatio = fastSpatialDamping,
-        stiffness = fastSpatialStiffness
-    )
+    fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = if (reducedMotion) {
+        snap()
+    } else {
+        spring(dampingRatio = fastSpatialDamping, stiffness = fastSpatialStiffness)
+    }
 
-    fun <T> effectsSpec(): FiniteAnimationSpec<T> = spring(
-        dampingRatio = 1.0f,
-        stiffness = effectsStiffness
-    )
+    fun <T> effectsSpec(): FiniteAnimationSpec<T> = if (reducedMotion) {
+        snap()
+    } else {
+        spring(dampingRatio = 1.0f, stiffness = effectsStiffness)
+    }
 }
 
 val LocalSyntaxColors = staticCompositionLocalOf { LightSyntaxColors }

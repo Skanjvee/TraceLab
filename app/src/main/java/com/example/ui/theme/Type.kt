@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -28,6 +29,36 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.SemiBold),
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
+
+val FiraCodeFontFamily = FontFamily(
+    Font(R.font.fira_code, FontWeight.Normal),
+    Font(R.font.fira_code, FontWeight.Medium),
+    Font(R.font.fira_code, FontWeight.SemiBold),
+    Font(R.font.fira_code, FontWeight.Bold)
+)
+
+val RobotoMonoFontFamily = FontFamily(
+    Font(R.font.roboto_mono, FontWeight.Normal),
+    Font(R.font.roboto_mono, FontWeight.Medium),
+    Font(R.font.roboto_mono, FontWeight.SemiBold),
+    Font(R.font.roboto_mono, FontWeight.Bold)
+)
+
+enum class EditorFontFamily(val displayName: String) {
+    JETBRAINS_MONO("JetBrains Mono"),
+    FIRA_CODE("Fira Code"),
+    ROBOTO_MONO("Roboto Mono"),
+    SYSTEM_MONO("System Monospace");
+
+    fun toFontFamily(): FontFamily = when (this) {
+        JETBRAINS_MONO -> JetBrainsMonoFontFamily
+        FIRA_CODE -> FiraCodeFontFamily
+        ROBOTO_MONO -> RobotoMonoFontFamily
+        SYSTEM_MONO -> FontFamily.Monospace
+    }
+}
+
+val LocalCodeFontFamily = staticCompositionLocalOf<FontFamily> { JetBrainsMonoFontFamily }
 
 val TraceLabTypography = Typography(
     displaySmall = TextStyle(

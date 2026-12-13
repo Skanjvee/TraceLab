@@ -83,6 +83,7 @@ import com.example.ui.theme.LocalSyntaxColors
 fun JeliotTheaterCanvas(
     snapshot: ExecutionSnapshot,
     playbackSpeed: Float,
+    showMemoryAddresses: Boolean,
     modifier: Modifier = Modifier
 ) {
     val syntaxColors = LocalSyntaxColors.current
@@ -110,7 +111,6 @@ fun JeliotTheaterCanvas(
             ) {
                 QuadrantPane(
                     title = "Method Area",
-                    subtitle = snapshot.memoryModel.stackTitle,
                     modifier = Modifier
                         .weight(0.52f)
                         .fillMaxHeight()
@@ -120,6 +120,7 @@ fun JeliotTheaterCanvas(
                     MethodAreaContent(
                         memoryModel = snapshot.memoryModel,
                         frames = snapshot.callStack,
+                        showMemoryAddresses = showMemoryAddresses,
                         inspectedNodeId = inspectedNodeId,
                         onInspectToggle = { id -> inspectedNodeId = if (inspectedNodeId == id) null else id },
                         registry = registry
@@ -133,7 +134,6 @@ fun JeliotTheaterCanvas(
 
                 QuadrantPane(
                     title = "Expression Evaluation",
-                    subtitle = snapshot.expressionStage?.badge ?: snapshot.controlFlow?.kind,
                     modifier = Modifier
                         .weight(0.48f)
                         .fillMaxHeight()
@@ -162,11 +162,6 @@ fun JeliotTheaterCanvas(
             ) {
                 QuadrantPane(
                     title = "Constant & Static Area",
-                    subtitle = if (snapshot.staticClasses.isNotEmpty() || snapshot.globalVariables.isNotEmpty()) {
-                        "Literals & Static"
-                    } else {
-                        "Literals"
-                    },
                     modifier = Modifier
                         .weight(0.46f)
                         .fillMaxHeight()
@@ -177,6 +172,7 @@ fun JeliotTheaterCanvas(
                         constants = snapshot.spawnedConstants,
                         globalVariables = snapshot.globalVariables,
                         staticClasses = snapshot.staticClasses,
+                        showMemoryAddresses = showMemoryAddresses,
                         inspectedNodeId = inspectedNodeId,
                         onInspectToggle = { id -> inspectedNodeId = if (inspectedNodeId == id) null else id },
                         registry = registry
@@ -190,7 +186,6 @@ fun JeliotTheaterCanvas(
 
                 QuadrantPane(
                     title = "Instance & Array Area",
-                    subtitle = snapshot.memoryModel.heapTitle,
                     modifier = Modifier
                         .weight(0.54f)
                         .fillMaxHeight()
@@ -200,6 +195,7 @@ fun JeliotTheaterCanvas(
                     InstanceAndArrayList(
                         memoryModel = snapshot.memoryModel,
                         heapObjects = snapshot.heap,
+                        showMemoryAddresses = showMemoryAddresses,
                         registry = registry
                     )
                 }
@@ -231,41 +227,26 @@ fun JeliotTheaterCanvas(
 @Composable
 private fun QuadrantPane(
     title: String,
-    subtitle: String?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val scroll = rememberScrollState()
     Column(modifier = modifier) {
         // Subtle, clean quadrant header label — no heavy card chrome
-        Row(
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 10.sp,
-                    letterSpacing = 0.8.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        )
 
         Box(
             modifier = Modifier
@@ -283,20 +264,13 @@ private fun QuadrantPane(
 private fun MethodAreaContent(
     memoryModel: ExecutionMemoryModel,
     frames: List<StackFrameSnapshot>,
+    showMemoryAddresses: Boolean,
     inspectedNodeId: String?,
     onInspectToggle: (String) -> Unit,
     registry: TheatreNodeRegistry
 ) {
     val motion = LocalExpressiveMotion.current
-    if (frames.isEmpty()) {
-        Text(
-            text = "No active call frames",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.padding(vertical = 12.dp)
-        )
-        return
-    }
+    if (frames.isEmpty()) return
 
     // Active frame on top (classic debugger/Jeliot focus), parent caller frames below slightly dimmed
     val orderedFrames = frames.asReversed()
@@ -389,23 +363,14 @@ private fun MethodAreaContent(
                     }
                 }
 
-                if (frame.variables.isEmpty()) {
-                    Text(
-                        text = "no local variables",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(start = 9.dp)
+                frame.variables.forEach { slot ->
+                    StructuredVariableCell(
+                        slot = slot,
+                        showMemoryAddresses = showMemoryAddresses,
+                        isInspected = inspectedNodeId == slot.nodeId,
+                        onTapInspect = { onInspectToggle(slot.nodeId) },
+                        registry = registry
                     )
-                } else {
-                    frame.variables.forEach { slot ->
-                        StructuredVariableCell(
-                            slot = slot,
-                            showCppAddressSubtitle = memoryModel == ExecutionMemoryModel.CPP_MEMORY_MODEL,
-                            isInspected = inspectedNodeId == slot.nodeId,
-                            onTapInspect = { onInspectToggle(slot.nodeId) },
-                            registry = registry
-                        )
-                    }
                 }
             }
         }
@@ -414,13 +379,13 @@ private fun MethodAreaContent(
 
 /**
  * Structured Jeliot 3 variable cell: `[Type] [Name] | [Value]`
- * Crisp 6.dp precision corners, tonal highlight on write/create, subtle C++ address subtitle,
+ * Crisp 6.dp precision corners, tonal highlight on write/create, optional hex address subtitle,
  * and tap-to-inspect metadata line.
  */
 @Composable
 private fun StructuredVariableCell(
     slot: VariableSlot,
-    showCppAddressSubtitle: Boolean,
+    showMemoryAddresses: Boolean,
     isInspected: Boolean,
     onTapInspect: () -> Unit,
     registry: TheatreNodeRegistry
@@ -495,6 +460,17 @@ private fun StructuredVariableCell(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (showMemoryAddresses && slot.memoryAddress != null) {
+                    Text(
+                        text = slot.memoryAddress,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 9.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        maxLines = 1
+                    )
+                }
             }
 
             // Crisp cell divider `|`
@@ -527,16 +503,6 @@ private fun StructuredVariableCell(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (showCppAddressSubtitle && slot.memoryAddress != null) {
-                    Text(
-                        text = slot.memoryAddress,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 9.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                    )
-                }
             }
         }
 
@@ -555,8 +521,8 @@ private fun StructuredVariableCell(
             ) {
                 val meta = buildString {
                     append(slot.role.name.lowercase())
-                    if (slot.memoryAddress != null) append(" · addr ${slot.memoryAddress}")
-                    if (slot.targetAddress != null) append(" · → ${slot.targetAddress}")
+                    if (showMemoryAddresses && slot.memoryAddress != null) append(" · addr ${slot.memoryAddress}")
+                    if (showMemoryAddresses && slot.targetAddress != null) append(" · → ${slot.targetAddress}")
                     if (slot.previousValue != null) append(" · prev ${slot.previousValue.display()}")
                 }
                 Text(
@@ -590,15 +556,7 @@ private fun ExpressionEvaluationContent(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (expressionStage == null && controlFlow == null) {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "Expression tokens animate here as statements evaluate",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
-            )
-            return
-        }
+        if (expressionStage == null && controlFlow == null) return
 
         // Animated micro-step workbench using M3E spring physics
         AnimatedContent(
@@ -700,17 +658,6 @@ private fun ExpressionEvaluationContent(
                             emphasized = true
                         )
                     }
-
-                    if (!stage.targetName.isNullOrBlank()) {
-                        Text(
-                            text = "target: ${stage.targetName}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 10.5.sp
-                            ),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
 
                 // Control-flow condition / branch decision strip
@@ -796,6 +743,7 @@ private fun ConstantAndStaticContent(
     constants: List<ConstantActor>,
     globalVariables: List<VariableSlot>,
     staticClasses: List<StaticClassSnapshot>,
+    showMemoryAddresses: Boolean,
     inspectedNodeId: String?,
     onInspectToggle: (String) -> Unit,
     registry: TheatreNodeRegistry
@@ -889,7 +837,7 @@ private fun ConstantAndStaticContent(
                 cls.fields.forEach { slot ->
                     StructuredVariableCell(
                         slot = slot,
-                        showCppAddressSubtitle = false,
+                        showMemoryAddresses = showMemoryAddresses,
                         isInspected = inspectedNodeId == slot.nodeId,
                         onTapInspect = { onInspectToggle(slot.nodeId) },
                         registry = registry
@@ -904,30 +852,16 @@ private fun ConstantAndStaticContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = "GLOBALS",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 globalVariables.forEach { slot ->
                     StructuredVariableCell(
                         slot = slot,
-                        showCppAddressSubtitle = true,
+                        showMemoryAddresses = showMemoryAddresses,
                         isInspected = inspectedNodeId == slot.nodeId,
                         onTapInspect = { onInspectToggle(slot.nodeId) },
                         registry = registry
                     )
                 }
             }
-        }
-
-        if (constants.isEmpty() && globalVariables.isEmpty() && staticClasses.isEmpty()) {
-            Text(
-                text = "Literals and static/global values spawn here",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
-                modifier = Modifier.padding(vertical = 10.dp)
-            )
         }
     }
 }

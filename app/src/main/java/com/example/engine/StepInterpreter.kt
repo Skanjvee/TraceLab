@@ -205,7 +205,8 @@ class StepInterpreter {
     fun executeTrace(
         code: String,
         language: CodeLanguage,
-        suppliedInputs: List<String> = emptyList()
+        suppliedInputs: List<String> = emptyList(),
+        maxStepsLimit: Int = maxSteps
     ): ExecutionTraceResult {
         val sourceLines = code.lines()
         val memoryModel = memoryModelFor(language)
@@ -248,7 +249,7 @@ class StepInterpreter {
             )
         }
 
-        return TraceSession(program, sourceLines, suppliedInputs, maxSteps, maxStackDepth).run()
+        return TraceSession(program, sourceLines, suppliedInputs, maxStepsLimit.coerceIn(100, 10000), maxStackDepth).run()
     }
 
     private fun memoryModelFor(language: CodeLanguage): ExecutionMemoryModel = when (language) {
@@ -979,7 +980,14 @@ class StepInterpreter {
                 is PrintStmt -> {
                     val renderedParts = stmt.args.map { formatForPrint(evalExpr(it)) }
                     val text = renderedParts.joinToString(stmt.separator)
-                    consoleEntries.add(ConsoleEntry(nextConsoleId++, text, ConsoleEntryType.STDOUT))
+                    consoleEntries.add(
+                        ConsoleEntry(
+                            id = nextConsoleId++,
+                            text = text,
+                            type = ConsoleEntryType.STDOUT,
+                            appendNewline = stmt.appendNewline
+                        )
+                    )
                     emit(
                         line = stmt.line,
                         kind = StepKind.OUTPUT,
@@ -997,21 +1005,14 @@ class StepInterpreter {
                     for (targetExpr in stmt.targets) {
                         val targetLabel = targetExpr.pretty()
                         val existingVar = (targetExpr as? VarExpr)?.let { findVar(it.name) }
+                        val resolvedType = resolveCinTargetType(targetExpr)
                         val mode = if (stmt.isLineRead) {
                             InputParseMode.STRING
                         } else {
-                            when (existingVar?.typeName) {
-                                "int", "long", "long long", "short", "unsigned int" -> InputParseMode.INT
-                                "double", "float" -> InputParseMode.DOUBLE
-                                else -> InputParseMode.STRING
-                            }
+                            parseModeForCppType(resolvedType)
                         }
                         val readVal = readInteractiveInput("cin >> $targetLabel", mode, stmt.line)
-                        val coercedVal = if (existingVar?.typeName == "char" && readVal is StringVal && readVal.value.isNotEmpty()) {
-                            CharVal(readVal.value[0])
-                        } else {
-                            readVal
-                        }
+                        val coercedVal = coerceCinValue(readVal, resolvedType)
 
                         when (targetExpr) {
                             is VarExpr -> {
@@ -2502,9 +2503,137 @@ class StepInterpreter {
             return value
         }
 
+        private fun resolveCinTargetType(targetExpr: Expr): String? {
+            return when (targetExpr) {
+                is VarExpr -> {
+                    val mv = findVar(targetExpr.name) ?: return null
+                    val target = mv.aliasTarget ?: mv
+                    target.typeName.ifBlank { typeNameFromRuntimeValue(target.value) }
+                }
+                is IndexExpr -> {
+                    // Check heap array's declared element type or existing element's runtime value
+                    val containerVal = runCatching { evalExpr(targetExpr.target) }.getOrNull()
+                    val arr = (containerVal as? RefVal)?.let { heap[it.address] as? MutableHeapArray }
+                    if (arr != null) {
+                        val elemType = extractElementTypeName(arr.typeName)
+                        if (elemType != null) return elemType
+                        val firstElem = arr.elements.firstOrNull()
+                        if (firstElem is RefVal) {
+                            val nestedArr = heap[firstElem.address] as? MutableHeapArray
+                            val nestedElem = nestedArr?.elements?.firstOrNull()
+                            if (nestedElem != null) return typeNameFromRuntimeValue(nestedElem)
+                        }
+                        if (firstElem != null) return typeNameFromRuntimeValue(firstElem)
+                    }
+                    // Fallback to variable declaration type (e.g. int[], vector<double>)
+                    val baseVar = (targetExpr.target as? VarExpr)?.let { findVar(it.name) }
+                    baseVar?.typeName?.let { extractElementTypeName(it) }
+                }
+                is FieldAccessExpr -> {
+                    val receiverVal = runCatching { evalExpr(targetExpr.target) }.getOrNull()
+                    val inst = (receiverVal as? RefVal)?.let { heap[it.address] as? MutableHeapInstance }
+                    if (inst != null) {
+                        // Prefer declared field type from class/struct definition
+                        var clsName: String? = inst.typeName
+                        while (clsName != null) {
+                            val decl = classMap[clsName]
+                            val fieldDecl = decl?.fields?.firstOrNull { it.name == targetExpr.field }
+                            if (fieldDecl?.typeName != null) return fieldDecl.typeName
+                            clsName = decl?.superClass
+                        }
+                        inst.fields[targetExpr.field]?.let { return typeNameFromRuntimeValue(it) }
+                    }
+                    null
+                }
+                is DerefExpr -> {
+                    val ptrVal = runCatching { evalExpr(targetExpr.pointerExpr) }.getOrNull() as? PointerVal
+                    val addr = ptrVal?.targetAddress ?: return null
+                    val pointedVar = findVarByAddress(addr)
+                    if (pointedVar != null) {
+                        return pointedVar.typeName.ifBlank { typeNameFromRuntimeValue(pointedVar.value) }
+                    }
+                    val primObj = heap[addr] as? MutableHeapPrimitive
+                    primObj?.typeName?.ifBlank { typeNameFromRuntimeValue(primObj.value) }
+                }
+                else -> null
+            }
+        }
+
+        private fun extractElementTypeName(rawType: String): String? {
+            val cleaned = rawType.trim()
+            val angleStart = cleaned.indexOf('<')
+            val angleEnd = cleaned.lastIndexOf('>')
+            if (angleStart >= 0 && angleEnd > angleStart) {
+                return cleaned.substring(angleStart + 1, angleEnd).trim()
+            }
+            val stripped = cleaned.replace("[]", "").trim()
+            return stripped.takeIf { it.isNotBlank() && it != "array" && it != "list" && it != "vector" }
+        }
+
+        private fun typeNameFromRuntimeValue(value: RuntimeValue): String? = when (unwrapValue(value)) {
+            is IntVal -> "int"
+            is DoubleVal -> "double"
+            is BoolVal -> "bool"
+            is CharVal -> "char"
+            is StringVal -> "string"
+            else -> null
+        }
+
+        private fun parseModeForCppType(rawType: String?): InputParseMode {
+            val normalized = rawType
+                ?.replace("const", "")
+                ?.replace("&", "")
+                ?.replace("*", "")
+                ?.replace("[]", "")
+                ?.trim()
+                ?.lowercase()
+                ?: return InputParseMode.STRING
+
+            return when {
+                normalized.contains("double") || normalized.contains("float") -> InputParseMode.DOUBLE
+                normalized == "bool" || normalized == "boolean" -> InputParseMode.STRING
+                normalized == "char" -> InputParseMode.STRING
+                normalized == "string" -> InputParseMode.STRING
+                normalized == "size_t" ||
+                    normalized == "byte" ||
+                    normalized.contains("int") ||
+                    normalized.contains("long") ||
+                    normalized.contains("short") ||
+                    normalized == "unsigned" ||
+                    normalized == "signed" -> InputParseMode.INT
+                else -> InputParseMode.STRING
+            }
+        }
+
+        private fun coerceCinValue(readVal: RuntimeValue, rawType: String?): RuntimeValue {
+            val normalized = rawType
+                ?.replace("const", "")
+                ?.replace("&", "")
+                ?.replace("*", "")
+                ?.trim()
+                ?.lowercase()
+            return when {
+                normalized == "char" && readVal is StringVal && readVal.value.isNotEmpty() -> {
+                    CharVal(readVal.value[0])
+                }
+                (normalized == "bool" || normalized == "boolean") && readVal is StringVal -> {
+                    val t = readVal.value.trim().lowercase()
+                    BoolVal(t == "true" || t == "1")
+                }
+                else -> readVal
+            }
+        }
+
         private fun readInteractiveInput(prompt: String, mode: InputParseMode, line: Int): RuntimeValue {
             if (prompt.isNotBlank() && program.language == CodeLanguage.PYTHON) {
-                consoleEntries.add(ConsoleEntry(nextConsoleId++, prompt, ConsoleEntryType.STDOUT))
+                consoleEntries.add(
+                    ConsoleEntry(
+                        id = nextConsoleId++,
+                        text = prompt,
+                        type = ConsoleEntryType.STDOUT,
+                        appendNewline = false
+                    )
+                )
             }
             if (inputCursor >= inputs.size) {
                 val effectivePrompt = prompt.ifBlank { "Enter value (${mode.name.lowercase()}):" }
@@ -2512,7 +2641,7 @@ class StepInterpreter {
                     line = line,
                     kind = StepKind.INPUT_WAIT,
                     eventType = ExecutionEventType.INPUT_REQUESTED,
-                    narration = "Waiting for console input: $effectivePrompt",
+                    narration = "Waiting for input",
                     awaitingPrompt = effectivePrompt,
                     expressionStage = ExpressionTheatreState(
                         expressionText = effectivePrompt,
@@ -2523,10 +2652,19 @@ class StepInterpreter {
                 throw NeedInputSignal(effectivePrompt)
             }
             val raw = inputs[inputCursor++]
-            consoleEntries.add(ConsoleEntry(nextConsoleId++, "› $raw", ConsoleEntryType.STDIN))
+            // Echo pure raw user input followed by newline, matching standard terminal behavior
+            consoleEntries.add(
+                ConsoleEntry(
+                    id = nextConsoleId++,
+                    text = raw,
+                    type = ConsoleEntryType.STDIN,
+                    appendNewline = true
+                )
+            )
             return when (mode) {
                 InputParseMode.INT -> IntVal(
                     raw.trim().toLongOrNull()
+                        ?: raw.trim().toDoubleOrNull()?.toLong()
                         ?: throw RuntimeEvalException(line, "Expected integer input, got \"$raw\"")
                 )
                 InputParseMode.DOUBLE -> DoubleVal(
