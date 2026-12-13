@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">TraceLab</string>
+    <string name="tab_code">Code</string>
+    <string name="tab_theatre">Theatre</string>
+    <string name="tab_console">Console</string>
+    <string name="action_examples">Examples</string>
+    <string name="action_theme">Theme</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_step_back">Step Back</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_step_forward">Step Forward</string>
+    <string name="action_run">Run</string>
+    <string name="action_clear_console">Clear</string>
+    <string name="action_send_input">Send</string>
+    <string name="console_input_hint">Type console input and press Send…</string>
+    <string name="console_waiting_badge">Waiting for input</string>
+    <string name="diagnostics_ok">No syntax errors</string>
+    <string name="theatre_expression_stage">Expression Theatre</string>
+    <string name="theatre_call_stack">Call Stack</string>
+    <string name="theatre_heap_memory">Heap &amp; Objects</string>
+    <string name="theatre_empty_title">Ready for Launch</string>
+    <string name="theatre_empty_subtitle">Press Play or Step Forward to watch variables, expressions, stack frames, and heap objects come alive.</string>
+    <string name="dialog_clear_code_title">Clear code?</string>
+    <string name="dialog_clear_code_message">Are you sure you want to clear the code?</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_cancel">Cancel</string>
+</resources>

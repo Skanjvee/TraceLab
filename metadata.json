@@ -1,0 +1,6 @@
+{
+  "name": "TraceLab",
+  "description": "Visual step-by-step code debugger and execution theatre for Python, C++, and Java with live memory visualization, interactive console, and real-time error detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
